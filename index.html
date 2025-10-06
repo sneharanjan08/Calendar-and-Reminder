@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calendar & Reminder Web</title>
+  <style>
+  :root{
+    --bg: #008080;        /* teal background */
+    --card: #004d4d;      /* darker teal for cards */
+    --muted: #a0cfcf;     /* muted light teal */
+    --accent: #20c997;    /* bright teal accent */
+    --accent-2: #0fb9b1;  /* secondary teal shade */
+    --glass: rgba(255,255,255,0.08);
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+
+  body{
+    margin:0;
+    background: linear-gradient(180deg,#006666 0%, #004d4d 100%);
+    color:#e6fafa;
+    padding:28px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    min-height:100vh;
+  }
+
+  .app{
+    width:1000px;
+    max-width:100%;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:20px;
+  }
+
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+    border-radius:12px;
+    padding:18px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  header h1{margin:0 0 6px 0;font-size:20px}
+  header p{margin:0;color:var(--muted);font-size:13px}
+
+  /* Calendar */
+  .calendar{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .cal-head{display:flex;align-items:center;justify-content:space-between}
+  .nav-btn{
+    background: linear-gradient(180deg, #20c997, #0fb9b1);
+    border:none;
+    padding:8px 12px;
+    border-radius:8px;
+    color:#ffffff;
+    font-weight:600;
+    cursor:pointer;
+    box-shadow:0 4px 10px rgba(0,0,0,0.25);
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+  }
+  .nav-btn:hover{transform: translateY(-2px); box-shadow:0 6px 14px rgba(0,0,0,0.3);}
+  .nav-btn:active{transform: translateY(0); box-shadow:0 2px 6px rgba(0,0,0,0.2);}
+
+  .month-title{font-weight:600}
+  .weekdays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:var(--muted);font-size:13px}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .day{
+    min-height:80px;padding:8px;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;
+    background:transparent;border:1px dashed rgba(255,255,255,0.06);
+  }
+  .day.empty{background:transparent;border:0}
+  .day .date-num{font-weight:600}
+  .day.reminder{outline: 2px solid rgba(32,201,151,0.3);box-shadow:0 6px 18px rgba(15,185,177,0.2)}
+  .day .dots{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+  .dot{padding:4px 6px;border-radius:6px;background:rgba(255,255,255,0.07);font-size:12px}
+
+  /* Sidebar */
+  .sidebar .section{margin-bottom:12px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type=date], input[type=text], textarea{
+    width:100%;
+    padding:8px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.08);
+    background:transparent;
+    color:inherit
+  }
+
+  /* Primary buttons (Add Reminder) */
+  button.primary{
+    background: linear-gradient(90deg, #20c997, #0fb9b1); /* bright teal gradient */
+    border: 2px solid #ffffff33;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+  }
+  button.primary:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  }
+  button.primary:active{
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .rem-list{max-height:280px;overflow:auto;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03)}
+  .rem-item{padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.06)}
+  .small{font-size:12px;color:var(--muted)}
+
+  footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;margin-top:12px}
+
+  @media (max-width:920px){
+    .app{grid-template-columns:1fr}
+  }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <header>
+        <h1>📆 Calendar & Reminders</h1>
+        <p>Browse months, add reminders and view today's notes. Data is saved locally in your browser.</p>
+      </header>
+
+      <main class="calendar" id="calendar-root">
+        <div class="cal-head">
+          <div>
+            <button class="nav-btn" id="prev-month">◀</button>
+            <button class="nav-btn" id="next-month">▶</button>
+            <span class="month-title" id="month-title"></span>
+          </div>
+          <div>
+            <button class="nav-btn" id="today-btn">Today</button>
+          </div>
+        </div>
+
+        <div class="weekdays">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+
+        <div class="days" id="days-grid"></div>
+
+      </main>
+
+    </div>
+
+    <aside class="card sidebar">
+      <div class="section">
+        <label for="date-input">Add reminder (date)</label>
+        <input type="date" id="date-input" />
+      </div>
+      <div class="section">
+        <label for="text-input">Reminder text</label>
+        <input type="text" id="text-input" placeholder="eg. Meeting at 5pm" />
+      </div>
+      <div class="section">
+        <button class="primary" id="add-btn">Add Reminder</button>
+      </div>
+
+      <div class="section">
+        <label>Today's Reminders</label>
+        <div class="rem-list" id="today-list"><div class="small">No reminders</div></div>
+      </div>
+
+      <div class="section">
+        <label>All Reminders</label>
+        <div class="rem-list" id="all-list"><div class="small">No reminders</div></div>
+      </div>
+
+    </aside>
+
+    <footer>Frontend only • Data stored locally with LocalStorage</footer>
+
+  </div>
+
+  <script>
+    // Use LocalStorage for reminders
+    let reminders = JSON.parse(localStorage.getItem('reminders')||'{}');
+
+    let current = new Date();
+
+    function ymd(date){
+      return date.toISOString().slice(0,10);
+    }
+
+    function saveReminders(){
+      localStorage.setItem('reminders', JSON.stringify(reminders));
+    }
+
+    function renderCalendar(date){
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      const first = new Date(year, month, 1);
+      const last = new Date(year, month + 1, 0);
+
+      document.getElementById('month-title').textContent = first.toLocaleString(undefined, {month:'long', year:'numeric'});
+
+      const grid = document.getElementById('days-grid');
+      grid.innerHTML = '';
+
+      const startDay = first.getDay();
+      for(let i=0;i<startDay;i++){
+        const d = document.createElement('div'); d.className='day empty'; grid.appendChild(d);
+      }
+
+      for(let d=1; d<=last.getDate(); d++){
+        const dt = new Date(year, month, d);
+        const iso = ymd(dt);
+        const el = document.createElement('div'); el.className='day';
+        if(reminders[iso]) el.classList.add('reminder');
+
+        const num = document.createElement('div'); num.className='date-num'; num.textContent = d;
+        el.appendChild(num);
+
+        const dots = document.createElement('div'); dots.className='dots';
+        if(reminders[iso]){
+          reminders[iso].slice(0,3).forEach(t=>{ const dot=document.createElement('div'); dot.className='dot'; dot.textContent = t; dots.appendChild(dot); })
+        }
+        el.appendChild(dots);
+
+        el.addEventListener('click', ()=>{
+          document.getElementById('date-input').value = iso;
+        });
+
+        grid.appendChild(el);
+      }
+    }
+
+    function renderLists(){
+      const todayIso = ymd(new Date());
+      const todayList = document.getElementById('today-list');
+      todayList.innerHTML = '';
+      if(reminders[todayIso]){
+        reminders[todayIso].forEach(r=>{ const it=document.createElement('div'); it.className='rem-item'; it.textContent=r; todayList.appendChild(it); });
+      } else {
+        todayList.innerHTML = '<div class="small">No reminders</div>';
+      }
+
+      const allList = document.getElementById('all-list');
+      allList.innerHTML = '';
+      const keys = Object.keys(reminders).sort();
+      if(keys.length===0){ allList.innerHTML = '<div class="small">No reminders</div>'; return }
+      keys.forEach(k=>{
+        const wrap = document.createElement('div'); wrap.className='rem-item';
+        const head = document.createElement('div'); head.style.fontWeight='700'; head.textContent = k;
+        wrap.appendChild(head);
+        reminders[k].forEach(t=>{ const tdiv = document.createElement('div'); tdiv.textContent = '• '+t; tdiv.className='small'; wrap.appendChild(tdiv); });
+        allList.appendChild(wrap);
+      });
+    }
+
+    document.getElementById('prev-month').addEventListener('click', ()=>{ current.setMonth(current.getMonth()-1); renderCalendar(current); });
+    document.getElementById('next-month').addEventListener('click', ()=>{ current.setMonth(current.getMonth()+1); renderCalendar(current); });
+    document.getElementById('today-btn').addEventListener('click', ()=>{ current = new Date(); renderCalendar(current); });
+    document.getElementById('add-btn').addEventListener('click', ()=>{
+      const date = document.getElementById('date-input').value;
+      const text = document.getElementById('text-input').value.trim();
+      if(!date || !text){ alert('Date and text required'); return }
+      reminders[date] = reminders[date] || [];
+      reminders[date].push(text);
+      saveReminders();
+      document.getElementById('text-input').value='';
+      renderCalendar(current);
+      renderLists();
+    });
+
+    (function init(){
+      renderCalendar(current);
+      renderLists();
+    })();
+  </script>
+</body>
+</html>
+
